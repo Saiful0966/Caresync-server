@@ -487,6 +487,104 @@ app.post("/user", async (req, res) => {
   }
 });
 
+// Update user details (name, role, phone, department, specialty, etc.)
+app.patch("/user/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!ObjectId.isValid(id)) {
+      return res.status(400).send({ message: "Invalid user id" });
+    }
+
+    const {
+      name,
+      role,
+      phone,
+      image,
+      department,
+      specialization,
+      bmdc,
+      status,
+    } = req.body;
+
+    const updateDoc = { updatedAt: new Date() };
+    if (name !== undefined) updateDoc.name = String(name).trim();
+    if (role !== undefined) updateDoc.role = String(role).toLowerCase();
+    if (phone !== undefined) updateDoc.phone = String(phone).trim();
+    if (image !== undefined) updateDoc.image = String(image).trim();
+    if (department !== undefined) updateDoc.department = String(department).trim();
+    if (specialization !== undefined) {
+      updateDoc.specialization = String(specialization).trim();
+    }
+    if (bmdc !== undefined) updateDoc.bmdc = String(bmdc).trim();
+    if (status !== undefined) updateDoc.status = String(status).toLowerCase();
+
+    const result = await usersCollection.updateOne(
+      { _id: new ObjectId(id) },
+      { $set: updateDoc }
+    );
+
+    if (result.matchedCount === 0) {
+      return res.status(404).send({ message: "User not found" });
+    }
+
+    const updated = await usersCollection.findOne({ _id: new ObjectId(id) });
+    res.send(updated);
+  } catch (err) {
+    console.error("PATCH /user/:id error:", err);
+    res.status(500).send({ message: "Failed to update user" });
+  }
+});
+
+// Toggle Active / Suspended status
+app.patch("/user/:id/status", async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!ObjectId.isValid(id)) {
+      return res.status(400).send({ message: "Invalid user id" });
+    }
+
+    const nextStatus = String(req.body?.status || "").toLowerCase();
+    if (!["active", "inactive", "suspended"].includes(nextStatus)) {
+      return res.status(400).send({ message: "Invalid status value" });
+    }
+
+    const result = await usersCollection.updateOne(
+      { _id: new ObjectId(id) },
+      { $set: { status: nextStatus, updatedAt: new Date() } }
+    );
+
+    if (result.matchedCount === 0) {
+      return res.status(404).send({ message: "User not found" });
+    }
+
+    const updated = await usersCollection.findOne({ _id: new ObjectId(id) });
+    res.send(updated);
+  } catch (err) {
+    console.error("PATCH /user/:id/status error:", err);
+    res.status(500).send({ message: "Failed to update user status" });
+  }
+});
+
+// Delete user
+app.delete("/user/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!ObjectId.isValid(id)) {
+      return res.status(400).send({ message: "Invalid user id" });
+    }
+
+    const result = await usersCollection.deleteOne({ _id: new ObjectId(id) });
+    if (result.deletedCount === 0) {
+      return res.status(404).send({ message: "User not found" });
+    }
+
+    res.send({ deleted: true, id });
+  } catch (err) {
+    console.error("DELETE /user/:id error:", err);
+    res.status(500).send({ message: "Failed to delete user" });
+  }
+});
+
 // ========================
 // Doctors APIs
 // ========================
