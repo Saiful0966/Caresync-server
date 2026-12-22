@@ -30,7 +30,7 @@ const connectedClient = await connectToMongoDB();
 const db = connectedClient.db("caresync");
 
 
-const usersCollection = db.collection("users");
+const usersCollection = db.collection("user");
 const doctorsCollection = db.collection("doctors");
 const appointmentsCollection = db.collection("appointments");
 const departmentsCollection = db.collection("departments");
@@ -41,6 +41,24 @@ const slotsCollection = db.collection("slots");
 // Health check
 app.get("/", (req, res) => {
   res.send("CareSync server is running");
+});
+
+
+// ========================
+// Users APIs
+// ========================
+
+// Get all users (optional filter by role)
+app.get("/user", async (req, res) => {
+  try {
+    const { role } = req.query;
+    const query = role ? { role: String(role).toLowerCase() } : {};
+    const users = await usersCollection.find(query).toArray();
+    res.send(users);
+  } catch (err) {
+    console.error("GET /users error:", err);
+    res.status(500).send({ message: "Failed to fetch users" });
+  }
 });
 
 
