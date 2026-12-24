@@ -1098,6 +1098,57 @@ app.get("/doctors/profile", async (req, res) => {
   }
 });
 
+
+// app.patch("/doctors/profile", async (req, res) => {
+//   console.log("HIT PATCH /doctors/profile", {
+//     query: req.query,
+//     bodyKeys: Object.keys(req.body || {}),
+//   });
+//   try {
+//     const email = String(req.query.email || req.body?.email || "")
+//       .trim()
+//       .toLowerCase();
+
+//     if (!email) {
+//       return res.status(400).json({ message: "Email is required" });
+//     }
+
+//     const { email: _ignoredEmail, _id: _ignoredId, ...safeUpdates } =
+//       req.body || {};
+
+//     const result = await doctorsCollection.findOneAndUpdate(
+//       { email },
+//       {
+//         $set: {
+//           ...safeUpdates,
+//           email,
+//           updatedAt: new Date(),
+//         },
+//       },
+//       { upsert: true, returnDocument: "after" }
+//     );
+
+//     const updatedDoc = result?.value ?? result;
+//     return res.json({ data: updatedDoc });
+//   } catch (err) {
+//     console.error("PATCH /doctors/profile error:", err);
+//     return res
+//       .status(500)
+//       .json({ message: err?.message || "Failed to save profile" });
+//   }
+// });
+
+
+
+
+
+
+
+// Admin: get single doctor profile for verification modal
+
+
+
+
 app.patch("/doctors/profile", async (req, res) => {
   console.log("HIT PATCH /doctors/profile", {
     query: req.query,
@@ -1115,6 +1166,18 @@ app.patch("/doctors/profile", async (req, res) => {
     const { email: _ignoredEmail, _id: _ignoredId, ...safeUpdates } =
       req.body || {};
 
+    const normalizedImage =
+      typeof safeUpdates.image === "string"
+        ? safeUpdates.image.trim()
+        : typeof safeUpdates.avatarUrl === "string"
+          ? safeUpdates.avatarUrl.trim()
+          : undefined;
+
+    if (normalizedImage !== undefined) {
+      safeUpdates.image = normalizedImage;
+      safeUpdates.avatarUrl = normalizedImage;
+    }
+
     const result = await doctorsCollection.findOneAndUpdate(
       { email },
       {
@@ -1128,6 +1191,28 @@ app.patch("/doctors/profile", async (req, res) => {
     );
 
     const updatedDoc = result?.value ?? result;
+
+    // Keep user collection synced for Navbar & session reads
+    const userSyncFields = { updatedAt: new Date() };
+    if (normalizedImage !== undefined) {
+      userSyncFields.image = normalizedImage;
+    }
+    if (typeof safeUpdates.fullName === "string" && safeUpdates.fullName.trim()) {
+      userSyncFields.name = safeUpdates.fullName.trim();
+    } else if (typeof safeUpdates.name === "string" && safeUpdates.name.trim()) {
+      userSyncFields.name = safeUpdates.name.trim();
+    }
+    if (typeof safeUpdates.primarySpecialty === "string") {
+      userSyncFields.department = safeUpdates.primarySpecialty.trim();
+    }
+    if (typeof safeUpdates.phone === "string") {
+      userSyncFields.phone = safeUpdates.phone.trim();
+    }
+
+    if (Object.keys(userSyncFields).length > 1) {
+      await usersCollection.updateOne({ email }, { $set: userSyncFields });
+    }
+
     return res.json({ data: updatedDoc });
   } catch (err) {
     console.error("PATCH /doctors/profile error:", err);
@@ -1139,11 +1224,6 @@ app.patch("/doctors/profile", async (req, res) => {
 
 
 
-
-
-
-
-// Admin: get single doctor profile for verification modal
 app.get("/doctors/:id", async (req, res) => {
   try {
     const { id } = req.params;
