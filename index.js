@@ -1,3 +1,5 @@
+
+
 // import "dotenv/config";
 
 // import express from "express";
@@ -56,22 +58,46 @@
 // // Create or upsert user
 // app.post("/user", async (req, res) => {
 //   try {
-//     const { name, email, role = "patient", image = "" } = req.body;
+//     const {
+//       name,
+//       email,
+//       phone = "",
+//       role = "patient",
+//       image = "",
+//       department = "",
+//       status,
+//       verificationStatus,
+//     } = req.body;
+
 //     if (!email) {
 //       return res.status(400).send({ message: "Email is required" });
 //     }
 
+//     const normalizedEmail = String(email).toLowerCase().trim();
+//     const normalizedRole = String(role).toLowerCase().trim();
+//     const defaultStatus =
+//       status || (normalizedRole === "doctor" ? "pending" : "active");
+//     const defaultVerification =
+//       verificationStatus || (normalizedRole === "doctor" ? "pending" : undefined);
+
+//     const insertDoc = {
+//       name: name || "User",
+//       email: normalizedEmail,
+//       phone: String(phone || "").trim(),
+//       role: normalizedRole,
+//       image,
+//       department: String(department || "").trim(),
+//       status: String(defaultStatus).toLowerCase(),
+//       createdAt: new Date(),
+//     };
+
+//     if (defaultVerification) {
+//       insertDoc.verificationStatus = String(defaultVerification).toLowerCase();
+//     }
+
 //     const result = await usersCollection.updateOne(
-//       { email: String(email).toLowerCase() },
-//       {
-//         $setOnInsert: {
-//           name: name || "User",
-//           email: String(email).toLowerCase(),
-//           role: String(role).toLowerCase(),
-//           image,
-//           createdAt: new Date(),
-//         },
-//       },
+//       { email: normalizedEmail },
+//       { $setOnInsert: insertDoc },
 //       { upsert: true }
 //     );
 
@@ -82,14 +108,181 @@
 //   }
 // });
 
+// // Update user details (name, role, phone, department, specialty, verificationStatus, etc.)
+// app.patch("/user/:id", async (req, res) => {
+//   try {
+//     const { id } = req.params;
+//     if (!ObjectId.isValid(id)) {
+//       return res.status(400).send({ message: "Invalid user id" });
+//     }
+
+//     const {
+//       name,
+//       role,
+//       phone,
+//       image,
+//       department,
+//       specialization,
+//       bmdc,
+//       status,
+//       verificationStatus,
+//     } = req.body;
+
+//     const updateDoc = { updatedAt: new Date() };
+//     if (name !== undefined) updateDoc.name = String(name).trim();
+//     if (role !== undefined) {
+//       const nextRole = String(role).toLowerCase();
+//       updateDoc.role = nextRole;
+//       if (nextRole === "doctor" && verificationStatus === undefined) {
+//         updateDoc.verificationStatus = "pending";
+//       }
+//     }
+//     if (phone !== undefined) updateDoc.phone = String(phone).trim();
+//     if (image !== undefined) updateDoc.image = String(image).trim();
+//     if (department !== undefined) updateDoc.department = String(department).trim();
+//     if (specialization !== undefined) {
+//       updateDoc.specialization = String(specialization).trim();
+//     }
+//     if (bmdc !== undefined) updateDoc.bmdc = String(bmdc).trim();
+//     if (status !== undefined) updateDoc.status = String(status).toLowerCase();
+//     if (verificationStatus !== undefined) {
+//       updateDoc.verificationStatus = String(verificationStatus).toLowerCase();
+//     }
+
+//     const objectId = new ObjectId(id);
+//     const result = await usersCollection.updateOne(
+//       { _id: objectId },
+//       { $set: updateDoc }
+//     );
+
+//     if (result.matchedCount === 0) {
+//       return res.status(404).send({ message: "User not found" });
+//     }
+
+//     // Keep doctors collection synced if the doctor document exists there
+//     const doctorSyncFields = {};
+//     if (updateDoc.name !== undefined) doctorSyncFields.name = updateDoc.name;
+//     if (updateDoc.department !== undefined) {
+//       doctorSyncFields.department = updateDoc.department;
+//     }
+//     if (updateDoc.status !== undefined) doctorSyncFields.status = updateDoc.status;
+//     if (updateDoc.verificationStatus !== undefined) {
+//       doctorSyncFields.verificationStatus = updateDoc.verificationStatus;
+//     }
+//     if (Object.keys(doctorSyncFields).length > 0) {
+//       doctorSyncFields.updatedAt = new Date();
+//       await doctorsCollection.updateOne(
+//         { _id: objectId },
+//         { $set: doctorSyncFields }
+//       );
+//     }
+
+//     const updated = await usersCollection.findOne({ _id: objectId });
+//     res.send(updated);
+//   } catch (err) {
+//     console.error("PATCH /user/:id error:", err);
+//     res.status(500).send({ message: "Failed to update user" });
+//   }
+// });
+
+// // Toggle Active / Suspended status
+// app.patch("/user/:id/status", async (req, res) => {
+//   try {
+//     const { id } = req.params;
+//     if (!ObjectId.isValid(id)) {
+//       return res.status(400).send({ message: "Invalid user id" });
+//     }
+
+//     const nextStatus = String(req.body?.status || "").toLowerCase();
+//     if (!["active", "inactive", "suspended"].includes(nextStatus)) {
+//       return res.status(400).send({ message: "Invalid status value" });
+//     }
+
+//     const result = await usersCollection.updateOne(
+//       { _id: new ObjectId(id) },
+//       { $set: { status: nextStatus, updatedAt: new Date() } }
+//     );
+
+//     if (result.matchedCount === 0) {
+//       return res.status(404).send({ message: "User not found" });
+//     }
+
+//     const updated = await usersCollection.findOne({ _id: new ObjectId(id) });
+//     res.send(updated);
+//   } catch (err) {
+//     console.error("PATCH /user/:id/status error:", err);
+//     res.status(500).send({ message: "Failed to update user status" });
+//   }
+// });
+
+// // Delete user
+// app.delete("/user/:id", async (req, res) => {
+//   try {
+//     const { id } = req.params;
+//     if (!ObjectId.isValid(id)) {
+//       return res.status(400).send({ message: "Invalid user id" });
+//     }
+
+//     const result = await usersCollection.deleteOne({ _id: new ObjectId(id) });
+//     if (result.deletedCount === 0) {
+//       return res.status(404).send({ message: "User not found" });
+//     }
+
+//     res.send({ deleted: true, id });
+//   } catch (err) {
+//     console.error("DELETE /user/:id error:", err);
+//     res.status(500).send({ message: "Failed to delete user" });
+//   }
+// });
+
 // // ========================
 // // Doctors APIs
 // // ========================
 
-// // Get all doctors (optional filter by verificationStatus or department)
+// // Helper to update doctor verification status across doctors & user collections
+// async function updateDoctorVerificationStatus(id, rawStatus) {
+//   if (!ObjectId.isValid(id)) {
+//     return { errorStatus: 400, message: "Invalid doctor id" };
+//   }
+
+//   const status = String(rawStatus || "").toLowerCase();
+//   const allowed = ["pending", "approved", "verified", "rejected"];
+//   if (!allowed.includes(status)) {
+//     return { errorStatus: 400, message: "Invalid verification status" };
+//   }
+
+//   const normalized = status === "verified" ? "approved" : status;
+//   const objectId = new ObjectId(id);
+
+//   const updateFields = {
+//     $set: {
+//       verificationStatus: normalized,
+//       status: normalized === "approved" ? "active" : normalized,
+//       reviewedAt: new Date(),
+//       updatedAt: new Date(),
+//     },
+//   };
+
+//   const [docRes, userRes] = await Promise.all([
+//     doctorsCollection.updateOne({ _id: objectId }, updateFields),
+//     usersCollection.updateOne({ _id: objectId }, updateFields),
+//   ]);
+
+//   if (docRes.matchedCount === 0 && userRes.matchedCount === 0) {
+//     return { errorStatus: 404, message: "Doctor not found" };
+//   }
+
+//   const updated =
+//     (await doctorsCollection.findOne({ _id: objectId })) ||
+//     (await usersCollection.findOne({ _id: objectId }));
+
+//   return { doctor: updated };
+// }
+
+// // Get all doctors (optional filter by verificationStatus, department, or verifiedOnly)
 // app.get("/doctors", async (req, res) => {
 //   try {
-//     const { status, department } = req.query;
+//     const { status, department, verifiedOnly } = req.query;
 //     const query = {};
 //     if (status) query.verificationStatus = String(status).toLowerCase();
 //     if (department) {
@@ -98,11 +291,22 @@
 
 //     let doctors = await doctorsCollection.find(query).toArray();
 
-//     // Fallback: doctors collection খালি থাকলে user কালেকশন থেকে Doctor রোল দেখানো
 //     if (doctors.length === 0 && !status && !department) {
-//       doctors = await usersCollection
+//       const userDoctors = await usersCollection
 //         .find({ role: new RegExp("^doctor$", "i") })
 //         .toArray();
+//       doctors = userDoctors.map((doc) => ({
+//         ...doc,
+//         verificationStatus: doc.verificationStatus || "pending",
+//       }));
+//     }
+
+//     if (String(verifiedOnly) === "true") {
+//       doctors = doctors.filter((d) =>
+//         ["approved", "verified"].includes(
+//           String(d.verificationStatus || "").toLowerCase()
+//         )
+//       );
 //     }
 
 //     res.send(doctors);
@@ -111,9 +315,6 @@
 //     res.status(500).send({ message: "Failed to fetch doctors" });
 //   }
 // });
-
-
-
 
 // // Admin: get single doctor profile for verification modal
 // app.get("/doctors/:id", async (req, res) => {
@@ -139,42 +340,119 @@
 //   }
 // });
 
-// // Admin: approve or reject a doctor's verification status
-// app.patch("/doctors/:id", async (req, res) => {
+// // Admin: approve or reject a doctor's verification status (/status route)
+// app.patch("/doctors/:id/status", async (req, res) => {
 //   try {
-//     const { id } = req.params;
-//     if (!ObjectId.isValid(id)) {
-//       return res.status(400).send({ message: "Invalid doctor id" });
-//     }
-
-//     const status = String(req.body?.status || "").toLowerCase();
-//     const allowed = ["pending", "approved", "verified", "rejected"];
-//     if (!allowed.includes(status)) {
-//       return res.status(400).send({ message: "Invalid verification status" });
-//     }
-
-//     const normalized = status === "verified" ? "approved" : status;
-
-//     const result = await doctorsCollection.updateOne(
-//       { _id: new ObjectId(id) },
-//       {
-//         $set: {
-//           verificationStatus: normalized,
-//           reviewedAt: new Date(),
-//           updatedAt: new Date(),
-//         },
-//       }
+//     const outcome = await updateDoctorVerificationStatus(
+//       req.params.id,
+//       req.body?.status
 //     );
-
-//     if (result.matchedCount === 0) {
-//       return res.status(404).send({ message: "Doctor not found" });
+//     if (outcome.errorStatus) {
+//       return res.status(outcome.errorStatus).send({ message: outcome.message });
 //     }
-
-//     const updated = await doctorsCollection.findOne({ _id: new ObjectId(id) });
-//     res.send(updated);
+//     res.send(outcome.doctor);
 //   } catch (err) {
 //     console.error("PATCH /doctors/:id/status error:", err);
 //     res.status(500).send({ message: "Failed to update doctor status" });
+//   }
+// });
+
+// // Backward-compatible route
+// app.patch("/doctors/:id", async (req, res) => {
+//   try {
+//     const outcome = await updateDoctorVerificationStatus(
+//       req.params.id,
+//       req.body?.status
+//     );
+//     if (outcome.errorStatus) {
+//       return res.status(outcome.errorStatus).send({ message: outcome.message });
+//     }
+//     res.send(outcome.doctor);
+//   } catch (err) {
+//     console.error("PATCH /doctors/:id error:", err);
+//     res.status(500).send({ message: "Failed to update doctor status" });
+//   }
+// });
+
+
+
+// // ========================
+// // appointments
+// // ========================
+
+
+// const { ObjectId } = require("mongodb");
+
+// // GET /appointments?doctorEmail=...
+// app.get("/appointments", async (req, res) => {
+//   try {
+//     const { doctorEmail } = req.query;
+//     const query = doctorEmail
+//       ? { doctorEmail: { $regex: `^${String(doctorEmail).trim()}$`, $options: "i" } }
+//       : {};
+
+//     const appointments = await appointmentsCollection
+//       .find(query)
+//       .sort({ date: -1, _id: -1 })
+//       .toArray();
+
+//     res.json(appointments);
+//   } catch (err) {
+//     console.error("GET /appointments error:", err);
+//     res.status(500).json({ message: "Failed to fetch appointments" });
+//   }
+// });
+
+// // PATCH /appointments/:id
+// app.patch("/appointments/:id", async (req, res) => {
+//   try {
+//     const { id } = req.params;
+//     if (!ObjectId.isValid(id)) {
+//       return res.status(400).json({ message: "Invalid appointment id" });
+//     }
+
+//     const allowedFields = ["status", "disease", "date", "time", "notes"];
+//     const updates = {};
+//     for (const key of allowedFields) {
+//       if (req.body[key] !== undefined) {
+//         updates[key] = req.body[key];
+//       }
+//     }
+
+//     const result = await appointmentsCollection.findOneAndUpdate(
+//       { _id: new ObjectId(id) },
+//       { $set: updates },
+//       { returnDocument: "after" }
+//     );
+
+//     if (!result) {
+//       return res.status(404).json({ message: "Appointment not found" });
+//     }
+
+//     res.json({ data: result });
+//   } catch (err) {
+//     console.error("PATCH /appointments/:id error:", err);
+//     res.status(500).json({ message: "Failed to update appointment" });
+//   }
+// });
+
+// // GET /slots?doctorEmail=... (fallback / queue source)
+// app.get("/slots", async (req, res) => {
+//   try {
+//     const { doctorEmail } = req.query;
+//     const query = doctorEmail
+//       ? { doctorEmail: { $regex: `^${String(doctorEmail).trim()}$`, $options: "i" } }
+//       : {};
+
+//     const slots = await slotsCollection
+//       .find(query)
+//       .sort({ date: -1, _id: -1 })
+//       .toArray();
+
+//     res.json(slots);
+//   } catch (err) {
+//     console.error("GET /slots error:", err);
+//     res.status(500).json({ message: "Failed to fetch slots" });
 //   }
 // });
 
@@ -185,17 +463,23 @@
 // // Slots APIs
 // // ========================
 
-// // Get slots (optional filter by doctorId or status)
+// // Get slots (optional filter by doctorId, status, department, or month YYYY-MM)
 // app.get("/slots", async (req, res) => {
 //   try {
-//     const { doctorId, status } = req.query;
+//     const { doctorId, status, department, month } = req.query;
 //     const query = {};
 
 //     if (doctorId && String(doctorId) !== "doctor-demo") {
 //       query.doctorId = String(doctorId);
 //     }
-//     if (status) {
+//     if (status && String(status).toLowerCase() !== "all") {
 //       query.status = String(status).toLowerCase();
+//     }
+//     if (department && String(department).toLowerCase() !== "all") {
+//       query.department = new RegExp(`^${String(department).trim()}$`, "i");
+//     }
+//     if (month && /^\d{4}-\d{2}$/.test(String(month))) {
+//       query.date = new RegExp(`^${String(month)}`);
 //     }
 
 //     const slots = await slotsCollection
@@ -203,7 +487,52 @@
 //       .sort({ date: 1, startTime: 1 })
 //       .toArray();
 
-//     res.send(slots);
+//     const objectIds = [
+//       ...new Set(
+//         slots
+//           .map((s) => String(s.doctorId || ""))
+//           .filter((id) => ObjectId.isValid(id))
+//       ),
+//     ].map((id) => new ObjectId(id));
+
+//     const doctorMap = new Map();
+//     if (objectIds.length > 0) {
+//       const [users, doctors] = await Promise.all([
+//         usersCollection.find({ _id: { $in: objectIds } }).toArray(),
+//         doctorsCollection.find({ _id: { $in: objectIds } }).toArray(),
+//       ]);
+
+//       for (const u of users) {
+//         doctorMap.set(String(u._id), {
+//           name: u.name || "",
+//           email: u.email || "",
+//           image: u.image || "",
+//           department: u.department || "",
+//         });
+//       }
+//       for (const d of doctors) {
+//         const prev = doctorMap.get(String(d._id)) || {};
+//         doctorMap.set(String(d._id), {
+//           name: d.name || prev.name || "",
+//           email: d.email || prev.email || "",
+//           image: d.image || prev.image || "",
+//           department: d.department || prev.department || "",
+//         });
+//       }
+//     }
+
+//     const enrichedSlots = slots.map((slot) => {
+//       const doc = doctorMap.get(String(slot.doctorId || ""));
+//       return {
+//         ...slot,
+//         doctorName: slot.doctorName || doc?.name || "Doctor",
+//         doctorEmail: slot.doctorEmail || doc?.email || "",
+//         doctorImage: slot.doctorImage || doc?.image || "",
+//         department: slot.department || doc?.department || "General Medicine",
+//       };
+//     });
+
+//     res.send(enrichedSlots);
 //   } catch (err) {
 //     console.error("GET /slots error:", err);
 //     res.status(500).send({ message: "Failed to fetch slots" });
@@ -218,6 +547,7 @@
 //       doctorName,
 //       doctorEmail,
 //       doctorPhone,
+//       department,
 //       date,
 //       startTime,
 //       endTime,
@@ -235,8 +565,13 @@
 //     let name = doctorName ? String(doctorName) : "";
 //     let email = doctorEmail ? String(doctorEmail) : "";
 //     let phone = doctorPhone ? String(doctorPhone) : "";
+//     let dept = department ? String(department) : "";
 
-//     if ((!name || !email) && doctorId && ObjectId.isValid(String(doctorId))) {
+//     if (
+//       (!name || !email || !dept) &&
+//       doctorId &&
+//       ObjectId.isValid(String(doctorId))
+//     ) {
 //       const doctor = await usersCollection.findOne({
 //         _id: new ObjectId(String(doctorId)),
 //       });
@@ -244,6 +579,7 @@
 //         name = name || doctor.name || "";
 //         email = email || doctor.email || "";
 //         phone = phone || doctor.phone || "";
+//         dept = dept || doctor.department || "";
 //       }
 //     }
 
@@ -252,6 +588,7 @@
 //       doctorName: name,
 //       doctorEmail: email,
 //       doctorPhone: phone,
+//       department: dept || "General Medicine",
 //       date: String(date),
 //       startTime: String(startTime),
 //       endTime: String(endTime),
@@ -277,12 +614,14 @@
 //       return res.status(400).send({ message: "Invalid slot id" });
 //     }
 
-//     const { date, startTime, endTime, mode, fee, status } = req.body;
+//     const { date, startTime, endTime, mode, fee, status, department } =
+//       req.body;
 //     const updateDoc = { updatedAt: new Date() };
 
 //     if (date !== undefined) updateDoc.date = String(date);
 //     if (startTime !== undefined) updateDoc.startTime = String(startTime);
 //     if (endTime !== undefined) updateDoc.endTime = String(endTime);
+//     if (department !== undefined) updateDoc.department = String(department);
 //     if (mode !== undefined) {
 //       updateDoc.mode = mode === "In-Person" ? "In-Person" : "Online";
 //     }
@@ -404,6 +743,17 @@
 
 
 
+
+
+
+
+
+
+
+
+
+
+
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
@@ -461,22 +811,46 @@ app.get("/user", async (req, res) => {
 // Create or upsert user
 app.post("/user", async (req, res) => {
   try {
-    const { name, email, role = "patient", image = "" } = req.body;
+    const {
+      name,
+      email,
+      phone = "",
+      role = "patient",
+      image = "",
+      department = "",
+      status,
+      verificationStatus,
+    } = req.body;
+
     if (!email) {
       return res.status(400).send({ message: "Email is required" });
     }
 
+    const normalizedEmail = String(email).toLowerCase().trim();
+    const normalizedRole = String(role).toLowerCase().trim();
+    const defaultStatus =
+      status || (normalizedRole === "doctor" ? "pending" : "active");
+    const defaultVerification =
+      verificationStatus || (normalizedRole === "doctor" ? "pending" : undefined);
+
+    const insertDoc = {
+      name: name || "User",
+      email: normalizedEmail,
+      phone: String(phone || "").trim(),
+      role: normalizedRole,
+      image,
+      department: String(department || "").trim(),
+      status: String(defaultStatus).toLowerCase(),
+      createdAt: new Date(),
+    };
+
+    if (defaultVerification) {
+      insertDoc.verificationStatus = String(defaultVerification).toLowerCase();
+    }
+
     const result = await usersCollection.updateOne(
-      { email: String(email).toLowerCase() },
-      {
-        $setOnInsert: {
-          name: name || "User",
-          email: String(email).toLowerCase(),
-          role: String(role).toLowerCase(),
-          image,
-          createdAt: new Date(),
-        },
-      },
+      { email: normalizedEmail },
+      { $setOnInsert: insertDoc },
       { upsert: true }
     );
 
@@ -487,7 +861,7 @@ app.post("/user", async (req, res) => {
   }
 });
 
-// Update user details (name, role, phone, department, specialty, etc.)
+// Update user details (name, role, phone, department, specialty, verificationStatus, etc.)
 app.patch("/user/:id", async (req, res) => {
   try {
     const { id } = req.params;
@@ -504,11 +878,18 @@ app.patch("/user/:id", async (req, res) => {
       specialization,
       bmdc,
       status,
+      verificationStatus,
     } = req.body;
 
     const updateDoc = { updatedAt: new Date() };
     if (name !== undefined) updateDoc.name = String(name).trim();
-    if (role !== undefined) updateDoc.role = String(role).toLowerCase();
+    if (role !== undefined) {
+      const nextRole = String(role).toLowerCase();
+      updateDoc.role = nextRole;
+      if (nextRole === "doctor" && verificationStatus === undefined) {
+        updateDoc.verificationStatus = "pending";
+      }
+    }
     if (phone !== undefined) updateDoc.phone = String(phone).trim();
     if (image !== undefined) updateDoc.image = String(image).trim();
     if (department !== undefined) updateDoc.department = String(department).trim();
@@ -517,9 +898,13 @@ app.patch("/user/:id", async (req, res) => {
     }
     if (bmdc !== undefined) updateDoc.bmdc = String(bmdc).trim();
     if (status !== undefined) updateDoc.status = String(status).toLowerCase();
+    if (verificationStatus !== undefined) {
+      updateDoc.verificationStatus = String(verificationStatus).toLowerCase();
+    }
 
+    const objectId = new ObjectId(id);
     const result = await usersCollection.updateOne(
-      { _id: new ObjectId(id) },
+      { _id: objectId },
       { $set: updateDoc }
     );
 
@@ -527,7 +912,25 @@ app.patch("/user/:id", async (req, res) => {
       return res.status(404).send({ message: "User not found" });
     }
 
-    const updated = await usersCollection.findOne({ _id: new ObjectId(id) });
+    // Keep doctors collection synced if the doctor document exists there
+    const doctorSyncFields = {};
+    if (updateDoc.name !== undefined) doctorSyncFields.name = updateDoc.name;
+    if (updateDoc.department !== undefined) {
+      doctorSyncFields.department = updateDoc.department;
+    }
+    if (updateDoc.status !== undefined) doctorSyncFields.status = updateDoc.status;
+    if (updateDoc.verificationStatus !== undefined) {
+      doctorSyncFields.verificationStatus = updateDoc.verificationStatus;
+    }
+    if (Object.keys(doctorSyncFields).length > 0) {
+      doctorSyncFields.updatedAt = new Date();
+      await doctorsCollection.updateOne(
+        { _id: objectId },
+        { $set: doctorSyncFields }
+      );
+    }
+
+    const updated = await usersCollection.findOne({ _id: objectId });
     res.send(updated);
   } catch (err) {
     console.error("PATCH /user/:id error:", err);
@@ -589,7 +992,7 @@ app.delete("/user/:id", async (req, res) => {
 // Doctors APIs
 // ========================
 
-// Helper to update doctor verification status across doctors/user collections
+// Helper to update doctor verification status across doctors & user collections
 async function updateDoctorVerificationStatus(id, rawStatus) {
   if (!ObjectId.isValid(id)) {
     return { errorStatus: 400, message: "Invalid doctor id" };
@@ -607,35 +1010,32 @@ async function updateDoctorVerificationStatus(id, rawStatus) {
   const updateFields = {
     $set: {
       verificationStatus: normalized,
+      status: normalized === "approved" ? "active" : normalized,
       reviewedAt: new Date(),
       updatedAt: new Date(),
     },
   };
 
-  let result = await doctorsCollection.updateOne({ _id: objectId }, updateFields);
-  if (result.matchedCount > 0) {
-    const updated = await doctorsCollection.findOne({ _id: objectId });
-    return { doctor: updated };
-  }
+  const [docRes, userRes] = await Promise.all([
+    doctorsCollection.updateOne({ _id: objectId }, updateFields),
+    usersCollection.updateOne({ _id: objectId }, updateFields),
+  ]);
 
-  result = await usersCollection.updateOne({ _id: objectId }, updateFields);
-  if (result.matchedCount === 0) {
+  if (docRes.matchedCount === 0 && userRes.matchedCount === 0) {
     return { errorStatus: 404, message: "Doctor not found" };
   }
 
-  const updatedUser = await usersCollection.findOne({ _id: objectId });
-  return {
-    doctor: {
-      ...updatedUser,
-      verificationStatus: updatedUser?.verificationStatus || normalized,
-    },
-  };
+  const updated =
+    (await doctorsCollection.findOne({ _id: objectId })) ||
+    (await usersCollection.findOne({ _id: objectId }));
+
+  return { doctor: updated };
 }
 
-// Get all doctors (optional filter by verificationStatus or department)
+// Get all doctors (optional filter by verificationStatus, department, or verifiedOnly)
 app.get("/doctors", async (req, res) => {
   try {
-    const { status, department } = req.query;
+    const { status, department, verifiedOnly } = req.query;
     const query = {};
     if (status) query.verificationStatus = String(status).toLowerCase();
     if (department) {
@@ -644,7 +1044,6 @@ app.get("/doctors", async (req, res) => {
 
     let doctors = await doctorsCollection.find(query).toArray();
 
-    // Fallback: doctors collection খালি থাকলে user কালেকশন থেকে Doctor রোল দেখানো
     if (doctors.length === 0 && !status && !department) {
       const userDoctors = await usersCollection
         .find({ role: new RegExp("^doctor$", "i") })
@@ -655,12 +1054,94 @@ app.get("/doctors", async (req, res) => {
       }));
     }
 
+    if (String(verifiedOnly) === "true") {
+      doctors = doctors.filter((d) =>
+        ["approved", "verified"].includes(
+          String(d.verificationStatus || "").toLowerCase()
+        )
+      );
+    }
+
     res.send(doctors);
   } catch (err) {
     console.error("GET /doctors error:", err);
     res.status(500).send({ message: "Failed to fetch doctors" });
   }
 });
+
+
+
+
+
+
+
+// Doctor Own Profile APIs
+
+
+app.get("/doctors/profile", async (req, res) => {
+  
+  try {
+    const email = String(req.query.email || "").trim().toLowerCase();
+    if (!email) {
+      return res.status(400).json({ message: "Email is required" });
+    }
+
+    const doc = await doctorsCollection.findOne({ email });
+    if (!doc) {
+      return res.status(404).json({ message: "Doctor profile not found" });
+    }
+
+    return res.json({ data: doc });
+  } catch (err) {
+    console.error("GET /doctors/profile error:", err);
+    return res.status(500).json({ message: "Failed to load profile" });
+  }
+});
+
+app.patch("/doctors/profile", async (req, res) => {
+  console.log("HIT PATCH /doctors/profile", {
+    query: req.query,
+    bodyKeys: Object.keys(req.body || {}),
+  });
+  try {
+    const email = String(req.query.email || req.body?.email || "")
+      .trim()
+      .toLowerCase();
+
+    if (!email) {
+      return res.status(400).json({ message: "Email is required" });
+    }
+
+    const { email: _ignoredEmail, _id: _ignoredId, ...safeUpdates } =
+      req.body || {};
+
+    const result = await doctorsCollection.findOneAndUpdate(
+      { email },
+      {
+        $set: {
+          ...safeUpdates,
+          email,
+          updatedAt: new Date(),
+        },
+      },
+      { upsert: true, returnDocument: "after" }
+    );
+
+    const updatedDoc = result?.value ?? result;
+    return res.json({ data: updatedDoc });
+  } catch (err) {
+    console.error("PATCH /doctors/profile error:", err);
+    return res
+      .status(500)
+      .json({ message: err?.message || "Failed to save profile" });
+  }
+});
+
+
+
+
+
+
 
 // Admin: get single doctor profile for verification modal
 app.get("/doctors/:id", async (req, res) => {
@@ -720,18 +1201,88 @@ app.patch("/doctors/:id", async (req, res) => {
   }
 });
 
+
+
+
+  
+
+// ========================
+// appointments
+// ========================
+
+// GET /appointments?doctorEmail=...
+app.get("/appointments", async (req, res) => {
+  try {
+    const { doctorEmail } = req.query;
+    const query = doctorEmail
+      ? {
+          doctorEmail: {
+            $regex: `^${String(doctorEmail).trim()}$`,
+            $options: "i",
+          },
+        }
+      : {};
+
+    const appointments = await appointmentsCollection
+      .find(query)
+      .sort({ date: -1, _id: -1 })
+      .toArray();
+
+    res.json(appointments);
+  } catch (err) {
+    console.error("GET /appointments error:", err);
+    res.status(500).json({ message: "Failed to fetch appointments" });
+  }
+});
+
+// PATCH /appointments/:id
+app.patch("/appointments/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!ObjectId.isValid(id)) {
+      return res.status(400).json({ message: "Invalid appointment id" });
+    }
+
+    const allowedFields = ["status", "disease", "date", "time", "notes"];
+    const updates = {};
+    for (const key of allowedFields) {
+      if (req.body[key] !== undefined) {
+        updates[key] = req.body[key];
+      }
+    }
+
+    const result = await appointmentsCollection.findOneAndUpdate(
+      { _id: new ObjectId(id) },
+      { $set: updates },
+      { returnDocument: "after" }
+    );
+
+    if (!result) {
+      return res.status(404).json({ message: "Appointment not found" });
+    }
+
+    res.json({ data: result });
+  } catch (err) {
+    console.error("PATCH /appointments/:id error:", err);
+    res.status(500).json({ message: "Failed to update appointment" });
+  }
+});
+
 // ========================
 // Slots APIs
 // ========================
 
-// Get slots (optional filter by doctorId, status, department, or month YYYY-MM)
+// Get slots (optional filter by doctorId, doctorEmail, status, department, or month YYYY-MM)
 app.get("/slots", async (req, res) => {
   try {
-    const { doctorId, status, department, month } = req.query;
+    const { doctorId, doctorEmail, status, department, month } = req.query;
     const query = {};
 
     if (doctorId && String(doctorId) !== "doctor-demo") {
       query.doctorId = String(doctorId);
+    }
+    if (doctorEmail) {
+      query.doctorEmail = new RegExp(`^${String(doctorEmail).trim()}$`, "i");
     }
     if (status && String(status).toLowerCase() !== "all") {
       query.status = String(status).toLowerCase();
