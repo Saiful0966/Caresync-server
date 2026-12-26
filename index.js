@@ -1411,6 +1411,105 @@ app.post("/user", async (req, res) => {
   }
 });
 
+
+
+
+// app.patch("/user/:id", async (req, res) => {
+//   try {
+//     const { id } = req.params;
+//     if (!ObjectId.isValid(id)) {
+//       return res.status(400).send({ message: "Invalid user id" });
+//     }
+
+//     const {
+//       name,
+//       role,
+//       phone,
+//       dateOfBirth,
+//       address,
+//       image,
+//       imageUrl,
+//       department,
+//       specialization,
+//       bmdc,
+//       status,
+//       verificationStatus,
+//       education,
+//     } = req.body;
+
+//     const updateDoc = { updatedAt: new Date() };
+//     if (name !== undefined) updateDoc.name = String(name).trim();
+//     if (role !== undefined) {
+//       const nextRole = String(role).toLowerCase();
+//       updateDoc.role = nextRole;
+//       if (nextRole === "doctor" && verificationStatus === undefined) {
+//         updateDoc.verificationStatus = "pending";
+//       }
+//     }
+//     if (phone !== undefined) updateDoc.phone = String(phone).trim();
+//     if (dateOfBirth !== undefined) {
+//       updateDoc.dateOfBirth = String(dateOfBirth).trim();
+//     }
+//     if (address !== undefined) updateDoc.address = String(address).trim();
+//     if (image !== undefined) updateDoc.image = String(image).trim();
+//     if (imageUrl !== undefined) updateDoc.imageUrl = String(imageUrl).trim();
+//     if (department !== undefined) {
+//       updateDoc.department = String(department).trim();
+//     }
+//     if (specialization !== undefined) {
+//       updateDoc.specialization = String(specialization).trim();
+//     }
+//     if (bmdc !== undefined) updateDoc.bmdc = String(bmdc).trim();
+//     if (status !== undefined) updateDoc.status = String(status).toLowerCase();
+//     if (verificationStatus !== undefined) {
+//       updateDoc.verificationStatus = String(verificationStatus).toLowerCase();
+//     }
+//     if (Array.isArray(education)) {
+//       updateDoc.education = education;
+//     }
+
+//     const objectId = new ObjectId(id);
+//     const result = await usersCollection.updateOne(
+//       { _id: objectId },
+//       { $set: updateDoc }
+//     );
+
+//     if (result.matchedCount === 0) {
+//       return res.status(404).send({ message: "User not found" });
+//     }
+
+//     const doctorSyncFields = {};
+//     if (updateDoc.name !== undefined) doctorSyncFields.name = updateDoc.name;
+//     if (updateDoc.department !== undefined) {
+//       doctorSyncFields.department = updateDoc.department;
+//     }
+//     if (updateDoc.status !== undefined) {
+//       doctorSyncFields.status = updateDoc.status;
+//     }
+//     if (updateDoc.verificationStatus !== undefined) {
+//       doctorSyncFields.verificationStatus = updateDoc.verificationStatus;
+//     }
+//     if (Object.keys(doctorSyncFields).length > 0) {
+//       doctorSyncFields.updatedAt = new Date();
+//       await doctorsCollection.updateOne(
+//         { _id: objectId },
+//         { $set: doctorSyncFields }
+//       );
+//     }
+
+//     const updated = await usersCollection.findOne({ _id: objectId });
+//     res.send(updated);
+//   } catch (err) {
+//     console.error("PATCH /user/:id error:", err);
+//     res.status(500).send({ message: "Failed to update user" });
+//   }
+// });
+
+
+
+
+
+
 app.patch("/user/:id", async (req, res) => {
   try {
     const { id } = req.params;
@@ -1422,6 +1521,9 @@ app.patch("/user/:id", async (req, res) => {
       name,
       role,
       phone,
+      gender,
+      age,
+      bloodGroup,
       dateOfBirth,
       address,
       image,
@@ -1444,6 +1546,16 @@ app.patch("/user/:id", async (req, res) => {
       }
     }
     if (phone !== undefined) updateDoc.phone = String(phone).trim();
+    if (gender !== undefined) updateDoc.gender = String(gender).trim();
+    if (age !== undefined) {
+      const trimmedAge = String(age).trim();
+      const parsedAge = Number(trimmedAge);
+      updateDoc.age =
+        trimmedAge === "" || Number.isNaN(parsedAge) ? trimmedAge : parsedAge;
+    }
+    if (bloodGroup !== undefined) {
+      updateDoc.bloodGroup = String(bloodGroup).trim();
+    }
     if (dateOfBirth !== undefined) {
       updateDoc.dateOfBirth = String(dateOfBirth).trim();
     }
@@ -1480,6 +1592,9 @@ app.patch("/user/:id", async (req, res) => {
     if (updateDoc.department !== undefined) {
       doctorSyncFields.department = updateDoc.department;
     }
+    if (updateDoc.image !== undefined) {
+      doctorSyncFields.image = updateDoc.image;
+    }
     if (updateDoc.status !== undefined) {
       doctorSyncFields.status = updateDoc.status;
     }
@@ -1501,6 +1616,13 @@ app.patch("/user/:id", async (req, res) => {
     res.status(500).send({ message: "Failed to update user" });
   }
 });
+
+
+
+
+
+
+
 
 app.patch("/user/:id/status", async (req, res) => {
   try {
