@@ -1,18 +1,10 @@
 
-
-
-
 // import "dotenv/config";
 // import express from "express";
 // import cors from "cors";
 // import { MongoClient, ObjectId } from "mongodb";
 
 // const app = express();
-
-// // app.use(cors());
-// // app.use(express.json());
-
-
 
 // const allowedOrigins = [
 //   "http://localhost:3000",
@@ -35,13 +27,6 @@
 // app.options(/.*/, cors(corsOptions));
 // app.use(express.json());
 
-
-
-
-
-
-
-
 // const client = new MongoClient(process.env.MONGODB_URL);
 
 // export async function connectToMongoDB() {
@@ -63,6 +48,7 @@
 // const departmentsCollection = db.collection("departments");
 // const transactionsCollection = db.collection("transactions");
 // const slotsCollection = db.collection("slots");
+// const wishlistCollection = db.collection("wishlist");
 
 // // Health check
 // app.get("/", (req, res) => {
@@ -73,7 +59,6 @@
 // // Users APIs
 // // ========================
 
-// // Get all users (optional filter by role)
 // app.get("/user", async (req, res) => {
 //   try {
 //     const { role } = req.query;
@@ -86,7 +71,6 @@
 //   }
 // });
 
-// // Backward-compatible plural alias for users
 // app.get("/users", async (req, res) => {
 //   try {
 //     const { role } = req.query;
@@ -99,7 +83,6 @@
 //   }
 // });
 
-// // Create or upsert user
 // app.post("/user", async (req, res) => {
 //   try {
 //     const {
@@ -153,7 +136,6 @@
 //   }
 // });
 
-// // Update user details )
 // app.patch("/user/:id", async (req, res) => {
 //   try {
 //     const { id } = req.params;
@@ -218,7 +200,6 @@
 //       return res.status(404).send({ message: "User not found" });
 //     }
 
-//     // Keep doctors collection synced if the doctor document exists there
 //     const doctorSyncFields = {};
 //     if (updateDoc.name !== undefined) doctorSyncFields.name = updateDoc.name;
 //     if (updateDoc.department !== undefined) {
@@ -246,15 +227,6 @@
 //   }
 // });
 
-
-
-
-
-
-
-
-
-// // Toggle Active / Suspended status
 // app.patch("/user/:id/status", async (req, res) => {
 //   try {
 //     const { id } = req.params;
@@ -284,7 +256,6 @@
 //   }
 // });
 
-// // Delete user
 // app.delete("/user/:id", async (req, res) => {
 //   try {
 //     const { id } = req.params;
@@ -308,7 +279,6 @@
 // // Doctors APIs
 // // ========================
 
-// // Helper to update doctor verification status across doctors & user collections
 // async function updateDoctorVerificationStatus(id, rawStatus) {
 //   if (!ObjectId.isValid(id)) {
 //     return { errorStatus: 400, message: "Invalid doctor id" };
@@ -348,7 +318,6 @@
 //   return { doctor: updated };
 // }
 
-// // Get all doctors (optional filter by verificationStatus, department, or verifiedOnly)
 // app.get("/doctors", async (req, res) => {
 //   try {
 //     const { status, department, verifiedOnly } = req.query;
@@ -385,7 +354,6 @@
 //   }
 // });
 
-// // Doctor Own Profile APIs
 // app.get("/doctors/profile", async (req, res) => {
 //   try {
 //     const email = String(req.query.email || "").trim().toLowerCase();
@@ -406,10 +374,6 @@
 // });
 
 // app.patch("/doctors/profile", async (req, res) => {
-//   console.log("HIT PATCH /doctors/profile", {
-//     query: req.query,
-//     bodyKeys: Object.keys(req.body || {}),
-//   });
 //   try {
 //     const email = String(req.query.email || req.body?.email || "")
 //       .trim()
@@ -448,7 +412,6 @@
 
 //     const updatedDoc = result?.value ?? result;
 
-//     // Keep user collection synced for Navbar & session reads
 //     const userSyncFields = { updatedAt: new Date() };
 //     if (normalizedImage !== undefined) {
 //       userSyncFields.image = normalizedImage;
@@ -507,7 +470,6 @@
 //   }
 // });
 
-// // Admin: approve or reject a doctor's verification status (/status route)
 // app.patch("/doctors/:id/status", async (req, res) => {
 //   try {
 //     const outcome = await updateDoctorVerificationStatus(
@@ -524,7 +486,6 @@
 //   }
 // });
 
-// // Backward-compatible route
 // app.patch("/doctors/:id", async (req, res) => {
 //   try {
 //     const outcome = await updateDoctorVerificationStatus(
@@ -545,18 +506,22 @@
 // // Appointments APIs
 // // ========================
 
-// // GET /appointments?doctorEmail=...
 // app.get("/appointments", async (req, res) => {
 //   try {
-//     const { doctorEmail } = req.query;
-//     const query = doctorEmail
-//       ? {
-//           doctorEmail: {
-//             $regex: `^${String(doctorEmail).trim()}$`,
-//             $options: "i",
-//           },
-//         }
-//       : {};
+//     const { doctorEmail, patientEmail } = req.query;
+//     const query = {};
+//     if (doctorEmail) {
+//       query.doctorEmail = {
+//         $regex: `^${String(doctorEmail).trim()}$`,
+//         $options: "i",
+//       };
+//     }
+//     if (patientEmail) {
+//       query.patientEmail = {
+//         $regex: `^${String(patientEmail).trim()}$`,
+//         $options: "i",
+//       };
+//     }
 
 //     const appointments = await appointmentsCollection
 //       .find(query)
@@ -570,9 +535,6 @@
 //   }
 // });
 
-
-
-// // POST /appointments
 // app.post("/appointments", async (req, res) => {
 //   try {
 //     const {
@@ -646,12 +608,6 @@
 //   }
 // });
 
-
-
-// // get /appointments/:id
-
-
-
 // app.get("/appointments/:id", async (req, res) => {
 //   try {
 //     const { id } = req.params;
@@ -671,13 +627,6 @@
 //   }
 // });
 
-
-
-
-
-
-
-// // PATCH /appointments/:id
 // app.patch("/appointments/:id", async (req, res) => {
 //   try {
 //     const { id } = req.params;
@@ -685,8 +634,15 @@
 //       return res.status(400).json({ message: "Invalid appointment id" });
 //     }
 
-//     const allowedFields = ["status", "disease", "date", "time", "notes"];
-//     const updates = {};
+//     const allowedFields = [
+//       "status",
+//       "disease",
+//       "symptoms",
+//       "date",
+//       "time",
+//       "notes",
+//     ];
+//     const updates = { updatedAt: new Date() };
 //     for (const key of allowedFields) {
 //       if (req.body[key] !== undefined) {
 //         updates[key] = req.body[key];
@@ -707,6 +663,218 @@
 //   } catch (err) {
 //     console.error("PATCH /appointments/:id error:", err);
 //     res.status(500).json({ message: "Failed to update appointment" });
+//   }
+// });
+
+
+
+// // ========================
+// // Transactions APIs
+// // ========================
+
+// app.get("/transactions", async (req, res) => {
+//   try {
+//     const { patientEmail, doctorEmail, email } = req.query;
+//     const query = {};
+
+//     const targetPatientEmail = String(patientEmail || email || "")
+//       .trim()
+//       .toLowerCase();
+//     const targetDoctorEmail = String(doctorEmail || "")
+//       .trim()
+//       .toLowerCase();
+
+//     if (targetPatientEmail && targetDoctorEmail) {
+//       query.$and = [
+//         {
+//           $or: [
+//             { patientEmail: new RegExp(`^${targetPatientEmail}$`, "i") },
+//             { email: new RegExp(`^${targetPatientEmail}$`, "i") },
+//           ],
+//         },
+//         { doctorEmail: new RegExp(`^${targetDoctorEmail}$`, "i") },
+//       ];
+//     } else if (targetPatientEmail) {
+//       query.$or = [
+//         { patientEmail: new RegExp(`^${targetPatientEmail}$`, "i") },
+//         { email: new RegExp(`^${targetPatientEmail}$`, "i") },
+//       ];
+//     } else if (targetDoctorEmail) {
+//       query.doctorEmail = new RegExp(`^${targetDoctorEmail}$`, "i");
+//     }
+
+//     const tx = await transactionsCollection
+//       .find(query)
+//       .sort({ createdAt: -1, _id: -1 })
+//       .toArray();
+
+//     res.json(tx);
+//   } catch (err) {
+//     console.error("GET /transactions error:", err);
+//     res.status(500).json({ message: "Failed to fetch transactions" });
+//   }
+// });
+
+// app.post("/transactions", async (req, res) => {
+//   try {
+//     const body = req.body || {};
+//     const patientEmail = String(body.patientEmail || body.email || "")
+//       .trim()
+//       .toLowerCase();
+//     const doctorEmail = String(body.doctorEmail || "")
+//       .trim()
+//       .toLowerCase();
+
+//     const txDoc = {
+//       appointmentId: body.appointmentId ? String(body.appointmentId) : null,
+//       transactionId: String(body.transactionId || body.sessionId || "").trim(),
+//       patientName: String(body.patientName || "").trim(),
+//       patientEmail,
+//       doctorName: String(body.doctorName || "Doctor").trim(),
+//       doctorEmail,
+//       department: String(body.department || "General").trim(),
+//       date: body.date ? String(body.date) : new Date().toISOString().slice(0, 10),
+//       time: String(body.time || "").trim(),
+//       amount: Number(body.amount) || 0,
+//       paymentMethod: String(body.paymentMethod || body.method || "Stripe").trim(),
+//       status: String(body.status || "paid").toLowerCase(),
+//       paymentStatus: String(body.paymentStatus || body.status || "paid").toLowerCase(),
+//       createdAt: new Date(),
+//       updatedAt: new Date(),
+//     };
+
+//     const result = await transactionsCollection.insertOne(txDoc);
+//     res.status(201).json({ ...txDoc, _id: result.insertedId });
+//   } catch (err) {
+//     console.error("POST /transactions error:", err);
+//     res.status(500).json({ message: "Failed to create transaction" });
+//   }
+// });
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// // ========================
+// // Wishlist APIs
+// // ========================
+
+// app.get("/wishlist", async (req, res) => {
+//   try {
+//     const email = String(req.query.email || "").trim().toLowerCase();
+//     const query = email ? { $or: [{ userEmail: email }, { email }] } : {};
+
+//     const items = await wishlistCollection
+//       .find(query)
+//       .sort({ createdAt: -1, _id: -1 })
+//       .toArray();
+
+//     res.json(items);
+//   } catch (err) {
+//     console.error("GET /wishlist error:", err);
+//     res.status(500).json({ message: "Failed to fetch wishlist" });
+//   }
+// });
+
+// app.post("/wishlist", async (req, res) => {
+//   try {
+//     const body = req.body || {};
+//     const email = String(body.userEmail || body.email || "")
+//       .trim()
+//       .toLowerCase();
+//     const doctorId = String(body.doctorId || "").trim();
+
+//     if (!email || !doctorId) {
+//       return res
+//         .status(400)
+//         .json({ message: "userEmail and doctorId are required" });
+//     }
+
+//     const existing = await wishlistCollection.findOne({
+//       doctorId,
+//       $or: [{ userEmail: email }, { email }],
+//     });
+
+//     if (existing) {
+//       await wishlistCollection.deleteOne({ _id: existing._id });
+//       return res.json({ saved: false, removedId: existing._id });
+//     }
+
+//     const doc = {
+//       userEmail: email,
+//       email,
+//       doctorId,
+//       doctorName: String(body.doctorName || body.name || "Doctor").trim(),
+//       specialization: String(
+//         body.specialization || body.specialty || body.department || "Specialist"
+//       ).trim(),
+//       rating: body.rating ?? 4.8,
+//       reviewsCount: body.reviewsCount ?? body.reviews ?? 0,
+//       availability: String(body.availability || "Available Today").trim(),
+//       location: String(body.location || body.city || "Dhaka, Bangladesh").trim(),
+//       doctorImage: String(body.doctorImage || body.image || "").trim(),
+//       createdAt: new Date(),
+//     };
+
+//     const result = await wishlistCollection.insertOne(doc);
+//     return res.status(201).json({
+//       saved: true,
+//       data: { ...doc, _id: result.insertedId },
+//     });
+//   } catch (err) {
+//     console.error("POST /wishlist error:", err);
+//     res.status(500).json({ message: "Failed to save wishlist item" });
+//   }
+// });
+
+// app.delete("/wishlist/:id", async (req, res) => {
+//   try {
+//     const { id } = req.params;
+//     if (!ObjectId.isValid(id)) {
+//       return res.status(400).json({ message: "Invalid wishlist id" });
+//     }
+
+//     const result = await wishlistCollection.deleteOne({
+//       _id: new ObjectId(id),
+//     });
+
+//     if (result.deletedCount === 0) {
+//       return res.status(404).json({ message: "Wishlist item not found" });
+//     }
+
+//     res.json({ deleted: true, id });
+//   } catch (err) {
+//     console.error("DELETE /wishlist/:id error:", err);
+//     res.status(500).json({ message: "Failed to delete wishlist item" });
+//   }
+// });
+
+// app.delete("/wishlist", async (req, res) => {
+//   try {
+//     const email = String(req.query.email || "").trim().toLowerCase();
+//     const query = email ? { $or: [{ userEmail: email }, { email }] } : {};
+
+//     const result = await wishlistCollection.deleteMany(query);
+//     res.json({ cleared: true, deletedCount: result.deletedCount });
+//   } catch (err) {
+//     console.error("DELETE /wishlist error:", err);
+//     res.status(500).json({ message: "Failed to clear wishlist" });
 //   }
 // });
 
@@ -837,7 +1005,6 @@
 // // Slots APIs
 // // ========================
 
-// // Get slots (optional filter by doctorId, doctorEmail, status, department, or month YYYY-MM)
 // app.get("/slots", async (req, res) => {
 //   try {
 //     const { doctorId, doctorEmail, status, department, month } = req.query;
@@ -916,7 +1083,6 @@
 //   }
 // });
 
-// // Create a new consultation slot (defaults to pending for admin approval)
 // app.post("/slots", async (req, res) => {
 //   try {
 //     const {
@@ -983,7 +1149,6 @@
 //   }
 // });
 
-// // Update an existing consultation slot
 // app.patch("/slots/:id", async (req, res) => {
 //   try {
 //     const { id } = req.params;
@@ -1036,7 +1201,6 @@
 //   }
 // });
 
-// // Admin approve or reject a slot
 // app.patch("/slots/:id/status", async (req, res) => {
 //   try {
 //     const { id } = req.params;
@@ -1073,7 +1237,6 @@
 //   }
 // });
 
-// // Delete a consultation slot (protect booked slots)
 // app.delete("/slots/:id", async (req, res) => {
 //   try {
 //     const { id } = req.params;
@@ -1103,6 +1266,7 @@
 // app.listen(port, () => {
 //   console.log(`CareSync server is running on port ${port}`);
 // });
+
 
 
 
@@ -1170,7 +1334,6 @@ app.get("/", (req, res) => {
 // Users APIs
 // ========================
 
-// Get all users (optional filter by role)
 app.get("/user", async (req, res) => {
   try {
     const { role } = req.query;
@@ -1183,7 +1346,6 @@ app.get("/user", async (req, res) => {
   }
 });
 
-// Backward-compatible plural alias for users
 app.get("/users", async (req, res) => {
   try {
     const { role } = req.query;
@@ -1196,7 +1358,6 @@ app.get("/users", async (req, res) => {
   }
 });
 
-// Create or upsert user
 app.post("/user", async (req, res) => {
   try {
     const {
@@ -1250,7 +1411,6 @@ app.post("/user", async (req, res) => {
   }
 });
 
-// Update user details
 app.patch("/user/:id", async (req, res) => {
   try {
     const { id } = req.params;
@@ -1342,7 +1502,6 @@ app.patch("/user/:id", async (req, res) => {
   }
 });
 
-// Toggle Active / Suspended status
 app.patch("/user/:id/status", async (req, res) => {
   try {
     const { id } = req.params;
@@ -1372,7 +1531,6 @@ app.patch("/user/:id/status", async (req, res) => {
   }
 });
 
-// Delete user
 app.delete("/user/:id", async (req, res) => {
   try {
     const { id } = req.params;
@@ -1623,7 +1781,6 @@ app.patch("/doctors/:id", async (req, res) => {
 // Appointments APIs
 // ========================
 
-// GET /appointments?doctorEmail=...&patientEmail=...
 app.get("/appointments", async (req, res) => {
   try {
     const { doctorEmail, patientEmail } = req.query;
@@ -1653,7 +1810,6 @@ app.get("/appointments", async (req, res) => {
   }
 });
 
-// POST /appointments
 app.post("/appointments", async (req, res) => {
   try {
     const {
@@ -1704,6 +1860,7 @@ app.post("/appointments", async (req, res) => {
       time: String(time).trim(),
       fee: Number(fee) || 0,
       status: String(status || "pending").toLowerCase(),
+      paymentStatus: "pending",
       createdAt: new Date(),
       updatedAt: new Date(),
     };
@@ -1727,7 +1884,6 @@ app.post("/appointments", async (req, res) => {
   }
 });
 
-// GET /appointments/:id
 app.get("/appointments/:id", async (req, res) => {
   try {
     const { id } = req.params;
@@ -1747,7 +1903,6 @@ app.get("/appointments/:id", async (req, res) => {
   }
 });
 
-// PATCH /appointments/:id
 app.patch("/appointments/:id", async (req, res) => {
   try {
     const { id } = req.params;
@@ -1757,6 +1912,9 @@ app.patch("/appointments/:id", async (req, res) => {
 
     const allowedFields = [
       "status",
+      "paymentStatus",
+      "paymentMethod",
+      "transactionId",
       "disease",
       "symptoms",
       "date",
@@ -1780,6 +1938,44 @@ app.patch("/appointments/:id", async (req, res) => {
       return res.status(404).json({ message: "Appointment not found" });
     }
 
+    const nextStatus = String(updates.status || result.status || "").toLowerCase();
+    const nextPayStatus = String(
+      updates.paymentStatus || result.paymentStatus || ""
+    ).toLowerCase();
+
+    if (
+      ["completed", "paid", "succeeded"].includes(nextStatus) ||
+      ["paid", "completed", "succeeded"].includes(nextPayStatus)
+    ) {
+      await transactionsCollection.updateOne(
+        { appointmentId: String(result._id) },
+        {
+          $setOnInsert: {
+            appointmentId: String(result._id),
+            transactionId: String(
+              updates.transactionId || result.transactionId || `APT-${result._id}`
+            ),
+            patientName: String(result.patientName || ""),
+            patientEmail: String(result.patientEmail || "").toLowerCase().trim(),
+            doctorName: String(result.doctorName || "Doctor"),
+            doctorEmail: String(result.doctorEmail || "").toLowerCase().trim(),
+            department: String(result.department || "General"),
+            date: String(result.date || new Date().toISOString().slice(0, 10)),
+            time: String(result.time || ""),
+            amount: Number(result.fee) || 0,
+            paymentMethod: String(
+              updates.paymentMethod || result.paymentMethod || "Stripe"
+            ),
+            status: "paid",
+            paymentStatus: "paid",
+            createdAt: new Date(),
+          },
+          $set: { updatedAt: new Date() },
+        },
+        { upsert: true }
+      );
+    }
+
     res.json({ data: result });
   } catch (err) {
     console.error("PATCH /appointments/:id error:", err);
@@ -1788,16 +1984,130 @@ app.patch("/appointments/:id", async (req, res) => {
 });
 
 // ========================
+// Transactions APIs (Single Source)
+// ========================
+
+app.get("/transactions", async (req, res) => {
+  try {
+    const { patientEmail, doctorEmail, email, includeAppointments } = req.query;
+    const query = {};
+
+    const targetPatientEmail = String(patientEmail || email || "")
+      .trim()
+      .toLowerCase();
+    const targetDoctorEmail = String(doctorEmail || "")
+      .trim()
+      .toLowerCase();
+
+    if (targetPatientEmail && targetDoctorEmail) {
+      query.$and = [
+        {
+          $or: [
+            { patientEmail: new RegExp(`^${targetPatientEmail}$`, "i") },
+            { email: new RegExp(`^${targetPatientEmail}$`, "i") },
+          ],
+        },
+        { doctorEmail: new RegExp(`^${targetDoctorEmail}$`, "i") },
+      ];
+    } else if (targetPatientEmail) {
+      query.$or = [
+        { patientEmail: new RegExp(`^${targetPatientEmail}$`, "i") },
+        { email: new RegExp(`^${targetPatientEmail}$`, "i") },
+      ];
+    } else if (targetDoctorEmail) {
+      query.doctorEmail = new RegExp(`^${targetDoctorEmail}$`, "i");
+    }
+
+    const tx = await transactionsCollection
+      .find(query)
+      .sort({ createdAt: -1, _id: -1 })
+      .toArray();
+
+    if (tx.length === 0 && String(includeAppointments) === "true") {
+      const apptQuery = targetPatientEmail
+        ? { patientEmail: new RegExp(`^${targetPatientEmail}$`, "i") }
+        : {};
+      const appts = await appointmentsCollection
+        .find({
+          ...apptQuery,
+          $or: [
+            { status: { $in: ["completed", "paid", "succeeded"] } },
+            { paymentStatus: { $in: ["paid", "completed", "succeeded"] } },
+          ],
+        })
+        .sort({ date: -1, _id: -1 })
+        .toArray();
+
+      const fallbackTx = appts.map((a) => ({
+        _id: a._id,
+        appointmentId: String(a._id),
+        doctorName: a.doctorName || "Doctor",
+        doctorEmail: a.doctorEmail || "",
+        department: a.department || "General",
+        patientName: a.patientName || "",
+        patientEmail: a.patientEmail || "",
+        date: a.date || "",
+        time: a.time || "",
+        amount: Number(a.fee) || 0,
+        paymentMethod: a.paymentMethod || "Stripe",
+        status: "paid",
+        paymentStatus: "paid",
+        createdAt: a.updatedAt || a.createdAt || new Date(),
+      }));
+      return res.json(fallbackTx);
+    }
+
+    res.json(tx);
+  } catch (err) {
+    console.error("GET /transactions error:", err);
+    res.status(500).json({ message: "Failed to fetch transactions" });
+  }
+});
+
+app.post("/transactions", async (req, res) => {
+  try {
+    const body = req.body || {};
+    const patientEmail = String(body.patientEmail || body.email || "")
+      .trim()
+      .toLowerCase();
+    const doctorEmail = String(body.doctorEmail || "")
+      .trim()
+      .toLowerCase();
+
+    const txDoc = {
+      appointmentId: body.appointmentId ? String(body.appointmentId) : null,
+      transactionId: String(body.transactionId || body.sessionId || "").trim(),
+      patientName: String(body.patientName || "").trim(),
+      patientEmail,
+      doctorName: String(body.doctorName || "Doctor").trim(),
+      doctorEmail,
+      department: String(body.department || "General").trim(),
+      date: body.date ? String(body.date) : new Date().toISOString().slice(0, 10),
+      time: String(body.time || "").trim(),
+      amount: Number(body.amount) || 0,
+      paymentMethod: String(body.paymentMethod || body.method || "Stripe").trim(),
+      status: String(body.status || "paid").toLowerCase(),
+      paymentStatus: String(body.paymentStatus || body.status || "paid").toLowerCase(),
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+
+    const result = await transactionsCollection.insertOne(txDoc);
+    res.status(201).json({ ...txDoc, _id: result.insertedId });
+  } catch (err) {
+    console.error("POST /transactions error:", err);
+    res.status(500).json({ message: "Failed to create transaction" });
+  }
+});
+
+// ========================
 // Wishlist APIs
 // ========================
 
-// GET /wishlist?email=...
 app.get("/wishlist", async (req, res) => {
   try {
     const email = String(req.query.email || "").trim().toLowerCase();
-    const query = email
-      ? { $or: [{ userEmail: email }, { email }] }
-      : {};
+    const query = email ? { $or: [{ userEmail: email }, { email }] } : {};
 
     const items = await wishlistCollection
       .find(query)
@@ -1811,7 +2121,6 @@ app.get("/wishlist", async (req, res) => {
   }
 });
 
-// POST /wishlist (toggle or add doctor to wishlist)
 app.post("/wishlist", async (req, res) => {
   try {
     const body = req.body || {};
@@ -1863,7 +2172,6 @@ app.post("/wishlist", async (req, res) => {
   }
 });
 
-// DELETE /wishlist/:id
 app.delete("/wishlist/:id", async (req, res) => {
   try {
     const { id } = req.params;
@@ -1886,36 +2194,16 @@ app.delete("/wishlist/:id", async (req, res) => {
   }
 });
 
-// DELETE /wishlist?email=... (Clear All)
 app.delete("/wishlist", async (req, res) => {
   try {
     const email = String(req.query.email || "").trim().toLowerCase();
-    const query = email
-      ? { $or: [{ userEmail: email }, { email }] }
-      : {};
+    const query = email ? { $or: [{ userEmail: email }, { email }] } : {};
 
     const result = await wishlistCollection.deleteMany(query);
     res.json({ cleared: true, deletedCount: result.deletedCount });
   } catch (err) {
     console.error("DELETE /wishlist error:", err);
     res.status(500).json({ message: "Failed to clear wishlist" });
-  }
-});
-
-// ========================
-// Transactions APIs
-// ========================
-
-app.get("/transactions", async (req, res) => {
-  try {
-    const tx = await transactionsCollection
-      .find({})
-      .sort({ createdAt: -1, _id: -1 })
-      .toArray();
-    res.json(tx);
-  } catch (err) {
-    console.error("GET /transactions error:", err);
-    res.status(500).json({ message: "Failed to fetch transactions" });
   }
 });
 
@@ -2218,75 +2506,14 @@ app.patch("/slots/:id", async (req, res) => {
     }
 
     const updatedSlot = await slotsCollection.findOne({ _id: new ObjectId(id) });
-    res.send({ ...result, slot: updatedSlot });
+    res.send(updatedSlot);
   } catch (err) {
     console.error("PATCH /slots/:id error:", err);
     res.status(500).send({ message: "Failed to update slot" });
   }
 });
 
-app.patch("/slots/:id/status", async (req, res) => {
-  try {
-    const { id } = req.params;
-    if (!ObjectId.isValid(id)) {
-      return res.status(400).send({ message: "Invalid slot id" });
-    }
-
-    const normalizedStatus = String(req.body?.status || "").toLowerCase();
-    const allowedStatuses = ["pending", "available", "booked", "rejected"];
-    if (!allowedStatuses.includes(normalizedStatus)) {
-      return res.status(400).send({ message: "Invalid status value" });
-    }
-
-    const result = await slotsCollection.updateOne(
-      { _id: new ObjectId(id) },
-      {
-        $set: {
-          status: normalizedStatus,
-          reviewedAt: new Date(),
-          updatedAt: new Date(),
-        },
-      }
-    );
-
-    if (result.matchedCount === 0) {
-      return res.status(404).send({ message: "Slot not found" });
-    }
-
-    const updatedSlot = await slotsCollection.findOne({ _id: new ObjectId(id) });
-    res.send(updatedSlot);
-  } catch (err) {
-    console.error("PATCH /slots/:id/status error:", err);
-    res.status(500).send({ message: "Failed to update slot status" });
-  }
-});
-
-app.delete("/slots/:id", async (req, res) => {
-  try {
-    const { id } = req.params;
-    if (!ObjectId.isValid(id)) {
-      return res.status(400).send({ message: "Invalid slot id" });
-    }
-
-    const result = await slotsCollection.deleteOne({
-      _id: new ObjectId(id),
-      status: { $ne: "booked" },
-    });
-
-    if (result.deletedCount === 0) {
-      return res
-        .status(404)
-        .send({ message: "Slot not found or already booked" });
-    }
-
-    res.send(result);
-  } catch (err) {
-    console.error("DELETE /slots/:id error:", err);
-    res.status(500).send({ message: "Failed to delete slot" });
-  }
-});
-
-const port = process.env.PORT || 5000;
-app.listen(port, () => {
-  console.log(`CareSync server is running on port ${port}`);
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => {
+  console.log(`Server listening on port ${PORT}`);
 });
