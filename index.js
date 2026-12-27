@@ -2105,6 +2105,458 @@ app.patch("/appointments/:id", async (req, res) => {
   }
 });
 
+
+
+
+
+// // ========================
+// // departments APIs
+// // ========================
+
+
+// // GET /departments (with live doctor & appointment counts)
+// app.get("/departments", async (req, res) => {
+//   try {
+//     const [departments, doctors, appointments] = await Promise.all([
+//       departmentsCollection.find({}).sort({ createdAt: -1 }).toArray(),
+//       doctorsCollection.find({}).toArray(),
+//       appointmentsCollection.find({}).toArray(),
+//     ]);
+
+//     const doctorCountMap = new Map();
+//     for (const doc of doctors) {
+//       const key = String(doc.department || doc.specialization || "")
+//         .trim()
+//         .toLowerCase();
+//       if (key) doctorCountMap.set(key, (doctorCountMap.get(key) || 0) + 1);
+//     }
+
+//     const apptCountMap = new Map();
+//     for (const apt of appointments) {
+//       const key = String(apt.department || apt.specialization || "")
+//         .trim()
+//         .toLowerCase();
+//       if (key) apptCountMap.set(key, (apptCountMap.get(key) || 0) + 1);
+//     }
+
+//     const enriched = departments.map((dept) => {
+//       const key = String(dept.name || "").trim().toLowerCase();
+//       return {
+//         ...dept,
+//         doctorsCount: doctorCountMap.get(key) ?? dept.doctorsCount ?? 0,
+//         appointmentsCount: apptCountMap.get(key) ?? 0,
+//       };
+//     });
+
+//     res.send({
+//       data: enriched,
+//       totals: {
+//         departments: enriched.length,
+//         doctors: doctors.length,
+//         appointments: appointments.length,
+//       },
+//     });
+//   } catch (err) {
+//     console.error("GET /departments error:", err);
+//     res.status(500).send({ message: "Failed to load departments" });
+//   }
+// });
+
+// // POST /departments
+// app.post("/departments", async (req, res) => {
+//   try {
+//     const name = String(req.body?.name || "").trim();
+//     const description = String(req.body?.description || "").trim();
+//     const status =
+//       String(req.body?.status || "Active").toLowerCase() === "inactive"
+//         ? "Inactive"
+//         : "Active";
+//     const icon = String(req.body?.icon || "HeartPulse").trim();
+
+//     if (!name) {
+//       return res.status(400).send({ message: "Department name is required" });
+//     }
+
+//     const existing = await departmentsCollection.findOne({
+//       name: { $regex: `^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, $options: "i" },
+//     });
+//     if (existing) {
+//       return res.status(409).send({ message: "Department already exists" });
+//     }
+
+//     const doc = {
+//       name,
+//       description: description || `${name} treatments and specialist care.`,
+//       status,
+//       icon,
+//       createdAt: new Date(),
+//       updatedAt: new Date(),
+//     };
+
+//     const result = await departmentsCollection.insertOne(doc);
+//     res.status(201).send({ ...doc, _id: result.insertedId });
+//   } catch (err) {
+//     console.error("POST /departments error:", err);
+//     res.status(500).send({ message: "Failed to create department" });
+//   }
+// });
+
+// // PATCH /departments/:id
+// app.patch("/departments/:id", async (req, res) => {
+//   try {
+//     const { id } = req.params;
+//     if (!ObjectId.isValid(id)) {
+//       return res.status(400).send({ message: "Invalid department id" });
+//     }
+
+//     const updateDoc = { updatedAt: new Date() };
+//     if (req.body?.name !== undefined) {
+//       updateDoc.name = String(req.body.name).trim();
+//     }
+//     if (req.body?.description !== undefined) {
+//       updateDoc.description = String(req.body.description).trim();
+//     }
+//     if (req.body?.icon !== undefined) {
+//       updateDoc.icon = String(req.body.icon).trim();
+//     }
+//     if (req.body?.status !== undefined) {
+//       updateDoc.status =
+//         String(req.body.status).toLowerCase() === "inactive"
+//           ? "Inactive"
+//           : "Active";
+//     }
+
+//     const objectId = new ObjectId(id);
+//     const result = await departmentsCollection.updateOne(
+//       { _id: objectId },
+//       { $set: updateDoc }
+//     );
+
+//     if (result.matchedCount === 0) {
+//       return res.status(404).send({ message: "Department not found" });
+//     }
+
+//     const updated = await departmentsCollection.findOne({ _id: objectId });
+//     res.send(updated);
+//   } catch (err) {
+//     console.error("PATCH /departments/:id error:", err);
+//     res.status(500).send({ message: "Failed to update department" });
+//   }
+// });
+
+// // DELETE /departments/:id
+// app.delete("/departments/:id", async (req, res) => {
+//   try {
+//     const { id } = req.params;
+//     if (!ObjectId.isValid(id)) {
+//       return res.status(400).send({ message: "Invalid department id" });
+//     }
+
+//     const result = await departmentsCollection.deleteOne({
+//       _id: new ObjectId(id),
+//     });
+//     if (result.deletedCount === 0) {
+//       return res.status(404).send({ message: "Department not found" });
+//     }
+
+//     res.send({ deleted: true, id });
+//   } catch (err) {
+//     console.error("DELETE /departments/:id error:", err);
+//     res.status(500).send({ message: "Failed to delete department" });
+//   }
+// });
+
+
+
+
+
+
+
+
+
+// ========================
+// departments APIs
+// ========================
+
+const normalizeDeptKey = (val) =>
+  String(val || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+
+const escapeRegex = (str) =>
+  String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const normalizeDeptStatus = (status) =>
+  String(status || "").trim().toLowerCase() === "inactive"
+    ? "Inactive"
+    : "Active";
+
+// GET /departments (with live doctor & appointment counts)
+app.get("/departments", async (req, res) => {
+  try {
+    const [departments, doctorUsers, doctorsDocs, appointments] =
+      await Promise.all([
+        departmentsCollection
+          .find({})
+          .sort({ createdAt: -1, name: 1 })
+          .toArray(),
+        usersCollection
+          .find({ role: { $regex: /^doctor$/i } })
+          .toArray(),
+        doctorsCollection.find({}).toArray(),
+        appointmentsCollection.find({}).toArray(),
+      ]);
+
+    // Email বা _id দিয়ে deduplicate করে doctor list বানানো
+    const uniqueDoctorsMap = new Map();
+    for (const d of [...doctorsDocs, ...doctorUsers]) {
+      const key = String(d?.email || d?._id || "")
+        .trim()
+        .toLowerCase();
+      if (!key) continue;
+      const prev = uniqueDoctorsMap.get(key) || {};
+      uniqueDoctorsMap.set(key, {
+        ...prev,
+        ...d,
+        department:
+          d?.department ||
+          d?.specialization ||
+          d?.primarySpecialty ||
+          prev?.department ||
+          prev?.specialization ||
+          prev?.primarySpecialty ||
+          "",
+      });
+    }
+    const allDoctors = Array.from(uniqueDoctorsMap.values());
+
+    const doctorCountMap = new Map();
+    for (const doc of allDoctors) {
+      const key = normalizeDeptKey(
+        doc?.department || doc?.specialization || doc?.primarySpecialty
+      );
+      if (key) {
+        doctorCountMap.set(key, (doctorCountMap.get(key) || 0) + 1);
+      }
+    }
+
+    const apptCountMap = new Map();
+    for (const apt of appointments) {
+      const key = normalizeDeptKey(
+        apt?.department || apt?.specialization || apt?.primarySpecialty
+      );
+      if (key) {
+        apptCountMap.set(key, (apptCountMap.get(key) || 0) + 1);
+      }
+    }
+
+    const enriched = departments.map((dept) => {
+      const key = normalizeDeptKey(dept?.name);
+      return {
+        ...dept,
+        status: normalizeDeptStatus(dept?.status),
+        doctorsCount: doctorCountMap.get(key) ?? 0,
+        appointmentsCount: apptCountMap.get(key) ?? 0,
+      };
+    });
+
+    const activeDepartments = enriched.filter(
+      (d) => d.status === "Active"
+    ).length;
+
+    res.send({
+      data: enriched,
+      totals: {
+        departments: enriched.length,
+        activeDepartments,
+        doctors: allDoctors.length,
+        appointments: appointments.length,
+      },
+    });
+  } catch (err) {
+    console.error("GET /departments error:", err);
+    res.status(500).send({ message: "Failed to load departments" });
+  }
+});
+
+// POST /departments
+app.post("/departments", async (req, res) => {
+  try {
+    const name = String(req.body?.name || "")
+      .trim()
+      .replace(/\s+/g, " ");
+    const description = String(req.body?.description || "").trim();
+    const status = normalizeDeptStatus(req.body?.status);
+    const icon = String(req.body?.icon || "HeartPulse").trim() || "HeartPulse";
+
+    if (!name) {
+      return res.status(400).send({ message: "Department name is required" });
+    }
+
+    const existing = await departmentsCollection.findOne({
+      name: { $regex: `^${escapeRegex(name)}$`, $options: "i" },
+    });
+    if (existing) {
+      return res.status(409).send({ message: "Department already exists" });
+    }
+
+    const now = new Date();
+    const doc = {
+      name,
+      description: description || `${name} treatments and specialist care.`,
+      status,
+      icon,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    const result = await departmentsCollection.insertOne(doc);
+    res.status(201).send({
+      ...doc,
+      _id: result.insertedId,
+      doctorsCount: 0,
+      appointmentsCount: 0,
+    });
+  } catch (err) {
+    console.error("POST /departments error:", err);
+    res.status(500).send({ message: "Failed to create department" });
+  }
+});
+
+// PATCH /departments/:id
+app.patch("/departments/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!ObjectId.isValid(id)) {
+      return res.status(400).send({ message: "Invalid department id" });
+    }
+
+    const objectId = new ObjectId(id);
+    const updateDoc = { updatedAt: new Date() };
+    let hasFieldUpdate = false;
+
+    if (req.body?.name !== undefined) {
+      const nextName = String(req.body.name || "")
+        .trim()
+        .replace(/\s+/g, " ");
+      if (!nextName) {
+        return res
+          .status(400)
+          .send({ message: "Department name cannot be empty" });
+      }
+
+      const duplicate = await departmentsCollection.findOne({
+        _id: { $ne: objectId },
+        name: { $regex: `^${escapeRegex(nextName)}$`, $options: "i" },
+      });
+      if (duplicate) {
+        return res
+          .status(409)
+          .send({ message: "Another department already uses this name" });
+      }
+
+      updateDoc.name = nextName;
+      hasFieldUpdate = true;
+    }
+
+    if (req.body?.description !== undefined) {
+      updateDoc.description = String(req.body.description || "").trim();
+      hasFieldUpdate = true;
+    }
+
+    if (req.body?.icon !== undefined) {
+      updateDoc.icon = String(req.body.icon || "").trim() || "HeartPulse";
+      hasFieldUpdate = true;
+    }
+
+    if (req.body?.status !== undefined) {
+      updateDoc.status = normalizeDeptStatus(req.body.status);
+      hasFieldUpdate = true;
+    }
+
+    if (!hasFieldUpdate) {
+      return res
+        .status(400)
+        .send({ message: "No valid fields provided to update" });
+    }
+
+    const result = await departmentsCollection.updateOne(
+      { _id: objectId },
+      { $set: updateDoc }
+    );
+
+    if (result.matchedCount === 0) {
+      return res.status(404).send({ message: "Department not found" });
+    }
+
+    const updated = await departmentsCollection.findOne({ _id: objectId });
+    const deptKey = normalizeDeptKey(updated?.name);
+
+    const [doctorUsers, doctorsDocs, appointments] = await Promise.all([
+      usersCollection.find({ role: { $regex: /^doctor$/i } }).toArray(),
+      doctorsCollection.find({}).toArray(),
+      appointmentsCollection.find({}).toArray(),
+    ]);
+
+    const uniqueDoctorsMap = new Map();
+    for (const d of [...doctorsDocs, ...doctorUsers]) {
+      const key = String(d?.email || d?._id || "")
+        .trim()
+        .toLowerCase();
+      if (!key) continue;
+      uniqueDoctorsMap.set(key, { ...uniqueDoctorsMap.get(key), ...d });
+    }
+
+    const doctorsCount = Array.from(uniqueDoctorsMap.values()).filter(
+      (doc) =>
+        normalizeDeptKey(
+          doc?.department || doc?.specialization || doc?.primarySpecialty
+        ) === deptKey
+    ).length;
+
+    const appointmentsCount = appointments.filter(
+      (apt) =>
+        normalizeDeptKey(
+          apt?.department || apt?.specialization || apt?.primarySpecialty
+        ) === deptKey
+    ).length;
+
+    res.send({
+      ...updated,
+      status: normalizeDeptStatus(updated?.status),
+      doctorsCount,
+      appointmentsCount,
+    });
+  } catch (err) {
+    console.error("PATCH /departments/:id error:", err);
+    res.status(500).send({ message: "Failed to update department" });
+  }
+});
+
+// DELETE /departments/:id
+app.delete("/departments/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!ObjectId.isValid(id)) {
+      return res.status(400).send({ message: "Invalid department id" });
+    }
+
+    const result = await departmentsCollection.deleteOne({
+      _id: new ObjectId(id),
+    });
+    if (result.deletedCount === 0) {
+      return res.status(404).send({ message: "Department not found" });
+    }
+
+    res.send({ deleted: true, id });
+  } catch (err) {
+    console.error("DELETE /departments/:id error:", err);
+    res.status(500).send({ message: "Failed to delete department" });
+  }
+});
+
+
 // ========================
 // Transactions APIs (Single Source)
 // ========================
@@ -2221,6 +2673,75 @@ app.post("/transactions", async (req, res) => {
     res.status(500).json({ message: "Failed to create transaction" });
   }
 });
+
+
+
+app.patch("/transactions/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!ObjectId.isValid(id)) {
+      return res.status(400).send({ message: "Invalid transaction id" });
+    }
+
+    const rawStatus = req.body?.paymentStatus ?? req.body?.status;
+    if (!rawStatus) {
+      return res.status(400).send({ message: "Status is required" });
+    }
+
+    const normalized = String(rawStatus).trim().toLowerCase();
+    const objectId = new ObjectId(id);
+
+    const txUpdate = await transactionsCollection.updateOne(
+      { _id: objectId },
+      {
+        $set: {
+          status: normalized,
+          paymentStatus: normalized,
+          updatedAt: new Date(),
+        },
+      }
+    );
+
+    if (txUpdate.matchedCount > 0) {
+      const updatedTx = await transactionsCollection.findOne({ _id: objectId });
+      return res.send(updatedTx);
+    }
+
+    // Fallback: row যদি appointments collection থেকে এসে থাকে
+    const apptUpdate = await appointmentsCollection.updateOne(
+      { _id: objectId },
+      {
+        $set: {
+          paymentStatus: normalized,
+          status: normalized === "failed" ? "cancelled" : "scheduled",
+          updatedAt: new Date(),
+        },
+      }
+    );
+
+    if (apptUpdate.matchedCount === 0) {
+      return res.status(404).send({ message: "Transaction not found" });
+    }
+
+    const updatedAppt = await appointmentsCollection.findOne({ _id: objectId });
+    return res.send(updatedAppt);
+  } catch (err) {
+    console.error("PATCH /transactions/:id error:", err);
+    return res.status(500).send({ message: "Failed to update transaction" });
+  }
+});
+
+
+
+
+
+
+
+
+
+
+
+
 
 // ========================
 // Wishlist APIs
