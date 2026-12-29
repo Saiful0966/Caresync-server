@@ -1278,6 +1278,7 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import { MongoClient, ObjectId } from "mongodb";
+import { GoogleGenAI } from "@google/genai";
 
 const app = express();
 
@@ -3155,6 +3156,78 @@ app.patch("/slots/:id", async (req, res) => {
     res.status(500).send({ message: "Failed to update slot" });
   }
 });
+
+
+
+
+
+
+
+
+
+// api 
+
+
+
+
+const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+
+app.post("/ai-assistant", async (req, res) => {
+  try {
+    const message = String(req.body?.message || "").trim();
+    const history = Array.isArray(req.body?.history) ? req.body.history : [];
+
+    if (!message) {
+      return res.status(400).send({ message: "Message is required" });
+    }
+
+    const depts = await departmentsCollection
+      .find({ status: { $ne: "Inactive" } })
+      .toArray();
+
+    const deptNames =
+      depts.map((d) => d.name).join(", ") ||
+      "Cardiology, Neurology, Pediatrics, Dermatology, Orthopedics, General Medicine";
+
+    const systemInstruction = `
+You are CareSync AI Health Assistant & Customer Support.
+- Help users understand which CareSync department fits their symptoms or questions
+- Available CareSync departments: ${deptNames}.
+- Answer CareSync support questions (booking slots, online video/in-clinic consultation, Stripe payment, profile setup).
+- Reply clearly, warmly, and concisely in the user's language (Bangla, Banglish, or English).
+- IMPORTANT: Never diagnose diseases or prescribe medicines. Always recommend consulting a qualified doctor for medical advice, and advise emergency care for severe/urgent symptoms.
+`.trim();
+
+    const conversationText = history
+      .slice(-6)
+      .map((m) => `${m.role === "user" ? "User" : "Assistant"}: ${m.text}`)
+      .join("\n");
+
+    const prompt = conversationText
+      ? `${conversationText}\nUser: ${message}`
+      : message;
+
+    const response = await ai.models.generateContent({
+      model: process.env.GEMINI_API_MODEL || "gemini-3.5-flash-lite",
+      contents: prompt,
+      config: { systemInstruction },
+    });
+
+    res.send({
+      reply: response.text || "Sorry, I could not generate a response right now.",
+    });
+  } catch (err) {
+    console.error("POST /ai-assistant error:", err);
+    res.status(500).send({
+      message: err?.message || "AI Assistant failed to respond",
+    });
+  }
+});
+
+
+
+
+
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
